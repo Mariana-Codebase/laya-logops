@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laya LogOps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d12; --panel:#10151c; --panel2:#151b24; --line:#1f2733; --line2:#2a3442;
+  --text:#e6edf5; --muted:#8a96a8; --dim:#5d6877;
+  --accent:#7cf0c4; --accent-ink:#07140f;
+  --security:#ff5d7a; --connectivity:#4ea8ff; --performance:#ffb547; --configuration:#b48cff; --routine:#5d6b7e; --pending:#3a4452;
+  --sev0:#5d6b7e; --sev1:#e8c547; --sev2:#ff8a3d; --sev3:#ff4d5e;
+  --vco:#29c5f6; --vmanage:#00bceb; --haproxy:#6fd08c; --juniper:#88b04b;
+  --r:10px; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:auto auto 1fr;height:100vh;gap:14px;padding:14px 18px 18px}
+
+/* header */
+header{display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:-.01em}
+.logo{width:26px;height:26px;border-radius:8px;background:conic-gradient(from 200deg,var(--accent),#4ea8ff,#b48cff,var(--accent));display:grid;place-items:center}
+.logo::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--bg)}
+.brand small{font-weight:500;color:var(--muted);font-size:12px}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:var(--muted);font-size:12px;white-space:nowrap}
+.pill b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.dot.ok{background:var(--accent);box-shadow:0 0 0 3px #7cf0c422}
+.dot.warn{background:var(--sev1)} .dot.err{background:var(--sev3)}
+.ctrl{display:flex;align-items:center;gap:8px}
+.btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;font-weight:500;transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{border-color:#3a4658;background:#1a212c}
+.btn:active{transform:translateY(1px)}
+.btn.danger{border-color:#ff4d5e55;color:#ffb3bb;background:#2a1318}
+.btn.danger:hover{background:#3a161d}
+.btn.danger.on{background:var(--sev3);color:#fff;border-color:var(--sev3);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #ff4d5e22}}
+input[type=range]{accent-color:var(--accent);width:110px}
+
+/* source cards */
+.sources{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 10px;position:relative;overflow:hidden}
+.card .top{display:flex;align-items:baseline;justify-content:space-between}
+.card .name{display:flex;align-items:center;gap:8px;font-weight:600}
+.card .name i{width:8px;height:8px;border-radius:2px}
+.card .vendor{color:var(--dim);font-size:11px;font-weight:500}
+.card .eps{font:600 22px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.card .eps small{font:500 11px Inter;color:var(--muted);margin-left:3px}
+.card canvas{width:100%;height:38px;display:block;margin-top:8px}
+.card .mix{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:8px;background:var(--line)}
+.card .meta{display:flex;justify-content:space-between;color:var(--dim);font-size:11px;margin-top:6px;font-variant-numeric:tabular-nums}
+
+/* main grid */
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-height:0}
+.panel>h2{margin:0;padding:12px 14px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.panel>h2 .count{color:var(--text);font-variant-numeric:tabular-nums}
+.side{display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0}
+
+.filters{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.chip{height:24px;padding:0 9px;border-radius:6px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:7px;height:7px;border-radius:50%}
+.chip.on{color:var(--text);background:var(--panel2);border-color:#3a4658}
+.search{margin-left:auto;height:26px;width:220px;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--text);padding:0 10px;font:12px Inter;outline:none}
+.search:focus{border-color:var(--accent)}
+
+.stream{overflow:auto;flex:1;min-height:0}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:500;color:var(--dim);font-size:11px;padding:7px 10px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:6px 10px;border-bottom:1px solid #161c25;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.new td{animation:flash .9s ease-out}
+@keyframes flash{from{background:#7cf0c412}}
+td.ts{font:12px var(--mono);color:var(--dim);width:78px}
+td.msg{font:12px var(--mono);color:#c9d3e0}
+.src{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.src i{width:6px;height:6px;border-radius:50%}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:600;margin-right:4px}
+.tag.cat{color:#0b0f14}
+.tag.review{background:#e8c5471f;color:var(--sev1);border:1px solid #e8c54744}
+.tag.pending{background:transparent;color:var(--dim);border:1px dashed var(--line2)}
+.tag.act{background:#ff4d5e1c;color:#ff9aa5;border:1px solid #ff4d5e40}
+.sev{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+/* mix */
+.mixrows{padding:12px 14px;display:grid;gap:9px}
+.mixrow{display:grid;grid-template-columns:110px 1fr 46px;align-items:center;gap:10px;font-size:12px}
+.mixrow .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.mixrow .bar>div{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.mixrow .n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.tstats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.tstats div{padding:10px 14px;border-right:1px solid var(--line)}
+.tstats div:last-child{border-right:0}
+.tstats b{display:block;font:600 17px var(--mono);font-variant-numeric:tabular-nums}
+.tstats span{color:var(--dim);font-size:11px}
+
+/* review */
+.queue{overflow:auto;flex:1;min-height:0;padding:8px}
+.empty{color:var(--dim);text-align:center;padding:30px 10px;font-size:12px}
+.item{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--panel2)}
+.item .s{font:12px/1.45 var(--mono);color:#c9d3e0;word-break:break-word}
+.item .why{color:var(--muted);font-size:11.5px;margin:7px 0 8px}
+.item .why b{color:var(--text);font-weight:600}
+.item .row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.opt{height:24px;padding:0 8px;border-radius:5px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;font-size:11.5px}
+.opt:hover{color:var(--text)}
+.opt.sel{color:#0b0f14;font-weight:600;border-color:transparent}
+.opt.go{margin-left:auto;background:var(--accent);color:var(--accent-ink);border:0;font-weight:600}
+.item .foot{display:flex;justify-content:space-between;color:var(--dim);font-size:11px;margin-top:7px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--panel2);border:1px solid var(--line2);padding:9px 14px;border-radius:8px;transition:.25s}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:1100px){main{grid-template-columns:1fr}.sources{grid-template-columns:repeat(2,1fr)}.app{height:auto}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="logo"></div>Laya LogOps <small>etiquetado de logs de red</small></div>
+    <span class="pill" title="Estado del modelo Laya"><span class="dot" id="layaDot"></span>Laya <b id="layaStatus">…</b></span>
+    <span class="pill" title="Tiempo de Laya por plantilla nueva (CPU)"><b id="layaMs">-</b>ms/plantilla</span>
+    <span class="pill" title="Plantillas esperando a Laya">cola <b id="layaBacklog">0</b></span>
+    <div class="spacer"></div>
+    <div class="ctrl">
+      <span class="pill">Simulador <b id="simRate">5</b>/s por fuente</span>
+      <input type="range" id="rate" min="0" max="400" step="5" value="5" aria-label="Eventos por segundo por fuente">
+      <button class="btn" id="simToggle">Pausar</button>
+      <button class="btn danger" id="incident">Disparar incidente</button>
+    </div>
+  </header>
+
+  <section class="sources" id="sources"></section>
+
+  <main>
+    <section class="panel">
+      <h2>Flujo en vivo <span class="count" id="totalEps">0</span><span style="text-transform:none;letter-spacing:0;font-weight:500">eventos/s</span>
+        <span class="spacer"></span><button class="chip" id="pause">Congelar</button></h2>
+      <div class="filters" id="filters"></div>
+      <div class="stream"><table>
+        <thead><tr><th style="width:78px">Hora</th><th style="width:96px">Fuente</th><th style="width:140px">Equipo</th><th>Mensaje</th><th style="width:280px">Etiquetas de Laya</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </section>
+
+    <div class="side">
+      <section class="panel">
+        <h2>Mezcla de categorías <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--dim)">últimos eventos</span></h2>
+        <div class="mixrows" id="mix"></div>
+        <div class="tstats">
+          <div><b id="tTotal">0</b><span>plantillas</span></div>
+          <div><b id="tAuto">0</b><span>automáticas</span></div>
+          <div><b id="tReview" style="color:var(--sev1)">0</b><span>a revisión</span></div>
+          <div><b id="tPending">0</b><span>pendientes</span></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Revisión humana <span class="count" id="qCount">0</span></h2>
+        <div class="queue" id="queue"><div class="empty">Sin pendientes. Laya etiqueta lo que tiene claro y te trae aquí lo dudoso.</div></div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SOURCES = {vco:["VCO","VMware VeloCloud"],vmanage:["vManage","Cisco SD-WAN"],haproxy:["HAProxy","Balanceador"],juniper:["Juniper","Junos syslog"]};
+const CATS = {security:"Seguridad",connectivity:"Conectividad",performance:"Rendimiento",configuration:"Configuración",routine:"Rutina"};
+const SEV = ["info","menor","mayor","crítica"];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue("--"+n).trim();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1)+"M" : n >= 1e3 ? (n/1e3).toFixed(1)+"k" : String(n);
+
+const state = {src:new Set(), cat:new Set(), q:"", paused:false, seen:new Set(), snap:null};
+
+// source cards
+$("sources").innerHTML = Object.entries(SOURCES).map(([k,[n,v]]) => `
+  <div class="card" id="c-${k}">
+    <div class="top"><div class="name"><i style="background:${css(k)}"></i>${n} <span class="vendor">${v}</span></div>
+      <div class="eps" id="e-${k}">0<small>/s</small></div></div>
+    <canvas id="s-${k}"></canvas>
+    <div class="mix" id="m-${k}"></div>
+    <div class="meta"><span id="t-${k}">0 eventos</span><span id="x-${k}"></span></div>
+  </div>`).join("");
+
+// filter chips
+$("filters").innerHTML =
+  Object.entries(SOURCES).map(([k,[n]]) => `<button class="chip" data-src="${k}"><i style="background:${css(k)}"></i>${n}</button>`).join("") +
+  `<span style="width:8px"></span>` +
+  Object.entries(CATS).map(([k,n]) => `<button class="chip" data-cat="${k}"><i style="background:${css(k)}"></i>${n}</button>`).join("") +
+  `<input class="search" id="q" placeholder="Filtrar texto…">`;
+$("filters").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const [set, key] = b.dataset.src ? [state.src, b.dataset.src] : [state.cat, b.dataset.cat];
+  set.has(key) ? set.delete(key) : set.add(key); b.classList.toggle("on"); render();
+});
+$("q").addEventListener("input", e => { state.q = e.target.value.toLowerCase(); render(); });
+$("pause").onclick = e => { state.paused = !state.paused; e.target.classList.toggle("on", state.paused); e.target.textContent = state.paused ? "Reanudar" : "Congelar"; };
+
+function spark(canvas, data, color){
+  const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w*dpr){ canvas.width = w*dpr; canvas.height = h*dpr; }
+  const c = canvas.getContext("2d"); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h);
+  const max = Math.max(1, ...data), step = w/(data.length-1);
+  const y = v => h - 2 - (v/max)*(h-6);
+  c.beginPath(); data.forEach((v,i) => i ? c.lineTo(i*step, y(v)) : c.moveTo(0, y(v)));
+  const g = c.createLinearGradient(0,0,0,h); g.addColorStop(0, color+"55"); g.addColorStop(1, color+"00");
+  c.lineWidth = 1.5; c.strokeStyle = color; c.stroke();
+  c.lineTo(w,h); c.lineTo(0,h); c.closePath(); c.fillStyle = g; c.fill();
+}
+
+function tags(e){
+  if (!e.route || e.route === "pending" || !e.category) return `<span class="tag pending">Laya analizando…</span>`;
+  let s = `<span class="tag cat" style="background:${css(e.category)}">${CATS[e.category]}</span>`;
+  s += `<span class="tag" style="color:${css("sev"+(e.severity??0))}"><span class="sev" style="background:${css("sev"+(e.severity??0))}"></span>${SEV[e.severity??0]}</span>`;
+  if (e.action_required) s += `<span class="tag act">acción</span>`;
+  if (e.route === "review") s += `<span class="tag review">revisar</span>`;
+  return s;
+}
+
+function render(){
+  const snap = state.snap; if (!snap) return;
+  const rows = snap.live.filter(e =>
+    (!state.src.size || state.src.has(e.source)) &&
+    (!state.cat.size || state.cat.has(e.category)) &&
+    (!state.q || e.text.toLowerCase().includes(state.q) || e.host.toLowerCase().includes(state.q)));
+  $("rows").innerHTML = rows.map(e => {
+    const key = e.ts + e.template_id + e.host, fresh = !state.seen.has(key); state.seen.add(key);
+    const t = new Date(e.ts*1000).toLocaleTimeString("es-CO",{hour12:false});
+    return `<tr class="${fresh?"new":""}"><td class="ts">${t}</td>
+      <td><span class="src"><i style="background:${css(e.source)}"></i>${SOURCES[e.source][0]}</span></td>
+      <td title="${esc(e.host)}">${esc(e.host)}</td>
+      <td class="msg" title="${esc(e.text)}">${esc(e.text)}</td><td>${tags(e)}</td></tr>`;
+  }).join("");
+  if (state.seen.size > 5000) state.seen = new Set([...state.seen].slice(-1000));
+}
+
+function update(snap){
+  const L = snap.laya;
+  $("layaStatus").textContent = {ready:"activo",loading:"cargando",error:"error (reglas)",disabled:"apagado (reglas)"}[L.status] || L.status;
+  $("layaDot").className = "dot " + (L.status==="ready"?"ok":L.status==="loading"?"warn":"err");
+  $("layaMs").textContent = L.ms_per_template || "-";
+  $("layaBacklog").textContent = L.backlog;
+
+  let total = 0;
+  for (const k of Object.keys(SOURCES)){
+    const r = snap.rates[k] || [0], now = r[r.length-1]; total += now;
+    $("e-"+k).innerHTML = `${now}<small>/s</small>`;
+    $("t-"+k).textContent = fmt(snap.totals[k]||0) + " eventos";
+    spark($("s-"+k), r, css(k));
+    const mine = snap.live.filter(e => e.source===k), counts = {};
+    mine.forEach(e => counts[e.category||"pending"] = (counts[e.category||"pending"]||0)+1);
+    $("m-"+k).innerHTML = Object.keys({...CATS,pending:1}).filter(c=>counts[c]).map(c => `<div title="${CATS[c]||"pendiente"}" style="flex:${counts[c]};background:${css(c)}"></div>`).join("");
+    const act = mine.filter(e => e.action_required).length;
+    $("x-"+k).innerHTML = act ? `<span style="color:#ff9aa5">${act} requieren acción</span>` : "";
+  }
+  $("totalEps").textContent = total;
+
+  const mix = snap.categories_live, sum = Object.values(mix).reduce((a,b)=>a+b,0) || 1;
+  $("mix").innerHTML = Object.entries({...CATS, pending:"Pendiente"}).map(([k,n]) => {
+    const v = mix[k]||0; if (k==="pending" && !v) return "";
+    return `<div class="mixrow"><span>${n}</span><div class="bar"><div style="width:${v/sum*100}%;background:${css(k)}"></div></div><span class="n">${Math.round(v/sum*100)}%</span></div>`;
+  }).join("");
+  const T = snap.templates;
+  $("tTotal").textContent = T.total||0; $("tAuto").textContent = T.auto||0;
+  $("tReview").textContent = T.review||0; $("tPending").textContent = T.pending||0;
+
+  const sim = snap.simulator;
+  $("simRate").textContent = sim.rate; $("simToggle").textContent = sim.running ? "Pausar" : "Reanudar";
+  $("incident").classList.toggle("on", sim.incident);
+  $("incident").textContent = sim.incident ? "Incidente en curso" : "Disparar incidente";
+
+  state.snap = snap;
+  if (!state.paused) render();
+}
+
+// review queue
+const picks = {};
+async function loadQueue(){
+  const items = await fetch("/api/templates?route=review&limit=50").then(r=>r.json()).catch(()=>[]);
+  $("qCount").textContent = items.length;
+  if (!items.length){ $("queue").innerHTML = `<div class="empty">Sin pendientes. Laya etiqueta lo que tiene claro y te trae aquí lo dudoso.</div>`; return; }
+  $("queue").innerHTML = items.map(t => {
+    const p = picks[t.id] ||= {category:t.category, severity:t.severity??0, action:!!t.action_required};
+    const probs = Object.entries(t.probabilities||{}).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`${CATS[k]} ${Math.round(v*100)}%`).join(" · ");
+    return `<div class="item" data-id="${t.id}">
+      <div class="s">${esc(t.sample)}</div>
+      <div class="why">${esc(t.reason)}${probs?`<br>Laya: <b>${probs}</b>`:""}${t.rule_category?` · regla: <b>${CATS[t.rule_category]}</b>`:""}</div>
+      <div class="row">${Object.entries(CATS).map(([k,n]) => `<button class="opt ${p.category===k?"sel":""}" data-cat="${k}" style="${p.category===k?`background:${css(k)}`:""}">${n}</button>`).join("")}</div>
+      <div class="row" style="margin-top:6px">${SEV.map((n,i)=>`<button class="opt ${p.severity===i?"sel":""}" data-sev="${i}" style="${p.severity===i?`background:${css("sev"+i)}`:""}">${n}</button>`).join("")}
+        <button class="opt ${p.action?"sel":""}" data-act="1" style="${p.action?"background:#ff9aa5":""}">acción</button>
+        <button class="opt go" data-go="1">Confirmar</button></div>
+      <div class="foot"><span>${SOURCES[t.source][0]} · ${fmt(t.count)} eventos con este patrón</span><span>${esc(t.code||"")}</span></div>
+    </div>`;
+  }).join("");
+}
+$("queue").addEventListener("click", async e => {
+  const b = e.target.closest(".opt"), it = e.target.closest(".item"); if (!b || !it) return;
+  const id = it.dataset.id, p = picks[id];
+  if (b.dataset.cat) p.category = b.dataset.cat;
+  if (b.dataset.sev) p.severity = +b.dataset.sev;
+  if (b.dataset.act) p.action = !p.action;
+  if (b.dataset.go){
+    await fetch(`/api/templates/${id}/label`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:p.category,severity:p.severity,action_required:p.action})});
+    toast("Etiqueta aplicada a todos los logs con este patrón"); delete picks[id];
+  }
+  loadQueue();
+});
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+
+// controls
+const post = (u,b) => fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+let rateT; $("rate").oninput = e => { $("simRate").textContent = e.target.value; clearTimeout(rateT); rateT = setTimeout(()=>post("/api/simulator",{rate:+e.target.value}),150); };
+$("simToggle").onclick = () => post("/api/simulator",{running: !(state.snap?.simulator?.running)});
+$("incident").onclick = () => { post("/api/simulator/incident?seconds=45"); toast("Incidente simulado: caída de enlace en Bogotá"); };
+
+function connect(){
+  const ws = new WebSocket((location.protocol==="https:"?"wss":"ws")+"://"+location.host+"/ws");
+  ws.onmessage = m => { const s = JSON.parse(m.data); update(s); if (!$("rate").matches(":active")) $("rate").value = s.simulator.rate; };
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+connect(); loadQueue(); setInterval(loadQueue, 4000);
+</script>
+</body>
+</html>
