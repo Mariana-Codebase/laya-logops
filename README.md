@@ -2,7 +2,15 @@
 
 Plataforma para recibir logs de red en tiempo real (VCO, vManage, HAProxy y Juniper) y etiquetarlos con **Laya**, un modelo de decisiones con probabilidades calibradas ([convaiinnovations/laya](https://huggingface.co/convaiinnovations/laya), Apache 2.0).
 
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Mariana-Codebase/laya-logops/blob/main/notebooks/colab_deploy.ipynb)
+
 ![dashboard](docs/dashboard.png)
+
+## Desplegar en la web con Google Colab
+
+El botón de arriba abre `notebooks/colab_deploy.ipynb`. Con **Ejecutar todo** instala, baja Laya, arranca el servidor (en GPU T4 si la activas) y da un link público HTTPS por túnel de Cloudflare, protegido con una clave aleatoria (`?key=...`). Los equipos envían logs a `POST <link>/ingest/<fuente>` con el header `X-API-Key`. Si el repo es privado, agrega el secreto `GITHUB_TOKEN` en Colab. El link cambia en cada ejecución y Colab apaga la sesión tras ~90 min sin uso.
+
+Para un servidor propio: `docker build -t laya-logops . && docker run -p 8000:7860 -e LOGOPS_ACCESS_KEY=<clave> laya-logops`.
 
 ## Cómo funciona
 
@@ -67,7 +75,7 @@ Abrir http://localhost:8000. El simulador arranca solo (5 logs/s por fuente); el
 
 ## Configuración (variables de entorno)
 
-`LAYA_ENABLED` (1), `LAYA_DEVICE` (cpu/cuda), `LAYA_REVIEW_THRESHOLD` (0.55), `LAYA_BATCH` (8), `LOGOPS_DB` (data/logops.db), `LOGOPS_MAX_EVENTS` (200000), `SYSLOG_*_PORT`, `SIMULATOR_AUTOSTART` (1), `SIMULATOR_RATE` (5).
+`LAYA_ENABLED` (1), `LAYA_DEVICE` (cpu/cuda), `LAYA_REVIEW_THRESHOLD` (0.55), `LAYA_BATCH` (8), `LOGOPS_DB` (data/logops.db), `LOGOPS_MAX_EVENTS` (200000), `SYSLOG_*_PORT`, `SIMULATOR_AUTOSTART` (1), `SIMULATOR_RATE` (5), `LOGOPS_ACCESS_KEY` (vacía = sin clave; úsala en cualquier URL pública).
 
 Si Laya no carga, la plataforma sigue funcionando solo con reglas y manda a revisión lo desconocido.
 

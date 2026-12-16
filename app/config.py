@@ -39,6 +39,10 @@ class Settings:
     simulator_autostart: bool = _env_bool("SIMULATOR_AUTOSTART", True)
     simulator_rate: float = float(os.getenv("SIMULATOR_RATE", "5"))  # events/s per source
 
+    # When set, every request needs it: ?key= once in the browser (kept as a cookie),
+    # or the X-API-Key header for devices posting to /ingest. Use it on any public URL.
+    access_key: str = os.getenv("LOGOPS_ACCESS_KEY", "")
+
 
 SOURCES = ("vco", "vmanage", "haproxy", "juniper")
 settings = Settings()

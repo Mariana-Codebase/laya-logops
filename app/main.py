@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import secrets
 import time
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from .config import ROOT, SOURCES, settings
@@ -43,6 +44,28 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Laya LogOps", version="0.1.0", lifespan=lifespan)
+
+KEY_COOKIE = "logops_key"
+
+
+def _key_ok(supplied: str | None) -> bool:
+    return not settings.access_key or secrets.compare_digest(supplied or "", settings.access_key)
+
+
+@app.middleware("http")
+async def require_access_key(request: Request, call_next):
+    if request.url.path == "/healthz":
+        return await call_next(request)
+    from_query = request.query_params.get("key")
+    supplied = from_query or request.headers.get("x-api-key") or request.cookies.get(KEY_COOKIE)
+    if not _key_ok(supplied):
+        return JSONResponse({"detail": "access key required: open the link with ?key=..."}, 401)
+    response = await call_next(request)
+    if settings.access_key and from_query:
+        response.set_cookie(KEY_COOKIE, from_query, httponly=True, samesite="lax",
+                            secure=request.url.scheme == "https" or
+                            request.headers.get("x-forwarded-proto") == "https")
+    return response
 
 
 def _pipe(request_or_ws) -> Pipeline:
@@ -164,6 +187,9 @@ async def incident(request: Request, seconds: int = 45):
 # ---------------------------------------------------------------- live + UI
 @app.websocket("/ws")
 async def ws(websocket: WebSocket):
+    if not _key_ok(websocket.query_params.get("key") or websocket.cookies.get(KEY_COOKIE)):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     pipe, sim = _pipe(websocket), websocket.app.state.sim
     try:

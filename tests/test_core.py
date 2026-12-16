@@ -112,3 +112,21 @@ def test_template_count_stays_small():
                 ev = parse(src, gen(inc))
                 ids.add(template_id(src, ev.signature)[0])
     assert len(ids) < 250, len(ids)
+
+
+def test_access_key():
+    from fastapi.testclient import TestClient
+    from app.config import settings
+    from app.main import app
+    object.__setattr__(settings, "access_key", "s3cret")
+    try:
+        with TestClient(app) as c:
+            assert c.get("/api/summary").status_code == 401
+            assert c.get("/healthz").status_code == 200
+            assert c.post("/ingest/vco", json={"event": "X"}, headers={"X-API-Key": "s3cret"}).status_code == 200
+            assert c.get("/?key=s3cret").status_code == 200          # sets the cookie
+            assert c.get("/api/summary").status_code == 200          # cookie now works
+            c.cookies.clear()
+            assert c.get("/api/summary?key=wrong").status_code == 401
+    finally:
+        object.__setattr__(settings, "access_key", "")
